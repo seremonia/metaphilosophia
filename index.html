@@ -470,7 +470,7 @@ a.tm-pindah{background:#E5F4F1 !important;border-color:#1F7A7A !important}
   <p id="msg">Membuka server…</p>
   <div class="aksi" id="aksi"></div>
 </div>
-<p style="margin:0;font-size:11px;color:#667D80;opacity:.8">pintu v22</p>
+<p style="margin:0;font-size:11px;color:#667D80;opacity:.8">pintu v23</p>
 <script>
 /* Tentang MetaFilsafat: isi interaktif dan tautan loncat antarbagian (termasuk ke simulasi di bagian lain halaman) */
 (function(){
@@ -686,22 +686,24 @@ a.tm-pindah{background:#E5F4F1 !important;border-color:#1F7A7A !important}
   function tutupJ(){J.hidden=true;J.textContent=""}
   function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
   function tombolJ(box,txt,fn){var b=el("button",null,txt);b.type="button";b.addEventListener("click",fn);box.appendChild(b)}
-  function tampilJ(j,d){
+  function tampilJ(j,d,kode){
     J.textContent="";J.appendChild(el("h4",null,j?j.t:d.t));
     if(j){String(j.jawaban||"").split(/\n{2,}/).forEach(function(par){
       var m=/^(Kesimpulan:|Konsekuensi mutlak:)\n?([\s\S]*)$/.exec(par);
       if(m){J.appendChild(el("p","ask-lb",m[1]));if(m[2])J.appendChild(el("p",null,m[2]))}else J.appendChild(el("p",null,par))});
       J.appendChild(el("p","ask-tag","📚 Jawaban siap dari tulisan META (tanpa AI)"+(j.g?" · "+j.g:"")))}
+    else if(kode===404)J.appendChild(el("p",null,"Jawaban siap ini sedang tidak tersedia (mungkin disembunyikan atau sudah dihapus). Coba pertanyaan lain."));
+    else if(kode===429)J.appendChild(el("p",null,"Terlalu banyak permintaan dari perangkat ini. Coba lagi sebentar lagi."));
     else J.appendChild(el("p",null,"Jawaban belum bisa dimuat: server METAMetrik belum menyala atau tidak terjangkau. Coba lagi sebentar lagi, atau buka langsung di METAMetrik."));
-    var bx=el("div","ask-b");tombolJ(bx,"Buka di METAMetrik ›",function(){pergi("?mj="+encodeURIComponent(d.id))});tombolJ(bx,"Tutup",tutupJ);J.appendChild(bx);
+    var bx=el("div","ask-b");if(kode!==404)tombolJ(bx,"Buka di METAMetrik ›",function(){pergi("?mj="+encodeURIComponent(d.id))});tombolJ(bx,"Tutup",tutupJ);J.appendChild(bx);
     J.hidden=false;try{J.scrollIntoView({block:"nearest",behavior:"smooth"})}catch(_){}}
   function pilih(i){
     var d=hasil[i];if(!d)return;tutup();
     J.textContent="Memuat jawaban…";J.hidden=false;
     var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},9000);
     fetch(dasar()+"/mj-pintu?id="+encodeURIComponent(d.id),{cache:"no-store",signal:ctl?ctl.signal:undefined})
-      .then(function(r){return r.json().then(function(j){if(!r.ok||!j||!j.jawaban)throw 0;return j})})
-      .then(function(j){tampilJ(j,d)},function(){tampilJ(null,d)})
+      .then(function(r){return r.json().then(function(j){if(!r.ok||!j||!j.jawaban)throw r.status||0;return j})})
+      .then(function(j){tampilJ(j,d)},function(e){tampilJ(null,d,typeof e==="number"?e:0)})
       .then(function(){clearTimeout(to)})}
   function kirimAI(){var t=inp.value.trim();if(t)pergi("?tanya="+encodeURIComponent(t.slice(0,1000)))}
   function gambar(){
